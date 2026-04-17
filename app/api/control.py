@@ -67,8 +67,15 @@ async def test_alert(
     user: User = Depends(check_admin),
 ):
     form = await request.form()
-    level = int(form.get("level", 1))
+    try:
+        level = int(form.get("level", 1))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Mức cảnh báo phải là số 1, 2 hoặc 3")
     state = form.get("state", "on")
+    if level not in (1, 2, 3):
+        raise HTTPException(status_code=400, detail="Mức cảnh báo chỉ được là 1, 2 hoặc 3")
+    if state not in ("on", "off"):
+        raise HTTPException(status_code=400, detail="Trạng thái test alert chỉ được là on hoặc off")
 
     result = await db.execute(select(Vehicle).where(Vehicle.id == vehicle_id))
     vehicle = result.scalar_one_or_none()

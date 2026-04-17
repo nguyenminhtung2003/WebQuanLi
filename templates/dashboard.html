@@ -2,17 +2,37 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="dashboard-header command-hero">
+<div class="trust-banking-dashboard">
+<div class="dashboard-header command-hero trust-hero">
     <div class="hero-copy">
-        <span class="eyebrow">DROWSIGUARD AI COMMAND CENTER</span>
+        <span class="eyebrow">TRUST SAFETY OVERVIEW</span>
         <h1>📊 Bảng Điều Khiển Giám Sát</h1>
-        <p class="dashboard-subtitle">Theo dõi RFID, xác minh khuôn mặt, cảnh báo buồn ngủ và trạng thái Jetson Nano theo thời gian thực.</p>
+        <p class="dashboard-subtitle">Một màn hình quản lý tin cậy cho RFID, xác minh khuôn mặt, cảnh báo buồn ngủ và trạng thái Jetson Nano theo thời gian thực.</p>
     </div>
     <div class="header-meta">
         <span class="vehicle-plate">🚗 {{ vehicle.plate_number if vehicle else 'N/A' }}</span>
         <span class="connection-badge" id="connection-status">
             <span class="status-dot offline"></span> Đang kết nối...
         </span>
+    </div>
+</div>
+
+<div class="overview-strip">
+    <div class="overview-chip">
+        <span class="chip-label">Phiên giám sát</span>
+        <strong>{{ 'Đang hoạt động' if active_session else 'Chờ RFID' }}</strong>
+    </div>
+    <div class="overview-chip">
+        <span class="chip-label">Xác minh</span>
+        <strong>RFID + Face ID</strong>
+    </div>
+    <div class="overview-chip">
+        <span class="chip-label">Thiết bị</span>
+        <strong>{{ device_id }}</strong>
+    </div>
+    <div class="overview-chip">
+        <span class="chip-label">Cảnh báo gần đây</span>
+        <strong>{{ recent_alerts|length }}</strong>
     </div>
 </div>
 
@@ -77,6 +97,7 @@
     {% endif %}
 
 </div><!-- end SSE wrapper -->
+</div><!-- end trust banking dashboard -->
 
 {% endblock %}
 

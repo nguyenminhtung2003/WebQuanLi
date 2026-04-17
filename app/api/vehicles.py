@@ -1,5 +1,6 @@
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
-from fastapi.responses import JSONResponse, HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +10,30 @@ from app.models import User, Vehicle, Driver
 from app.schemas import VehicleCreate, VehicleUpdate, DriverCreate, DriverUpdate
 
 router = APIRouter(prefix="/api", tags=["vehicles"])
+
+MAX_FACE_IMAGE_BYTES = 3 * 1024 * 1024
+FACE_CONTENT_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+}
+
+
+async def _ensure_unique_vehicle(db: AsyncSession, data: VehicleCreate):
+    result = await db.execute(select(Vehicle).where(Vehicle.plate_number == data.plate_number))
+    if result.scalar_one_or_none():
+        raise HTTPException(status_code=409, detail="Biển số xe đã tồn tại")
+
+    if data.device_id:
+        result = await db.execute(select(Vehicle).where(Vehicle.device_id == data.device_id))
+        if result.scalar_one_or_none():
+            raise HTTPException(status_code=409, detail="Device ID đã tồn tại")
+
+
+async def _ensure_unique_driver_rfid(db: AsyncSession, rfid_tag: str):
+    result = await db.execute(select(Driver).where(Driver.rfid_tag == rfid_tag))
+    if result.scalar_one_or_none():
+        raise HTTPException(status_code=409, detail="RFID đã tồn tại")
 
 
 @router.get("/vehicles")
@@ -34,6 +59,7 @@ async def create_vehicle(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(check_admin),
 ):
+    await _ensure_unique_vehicle(db, data)
     vehicle = Vehicle(**data.model_dump())
     db.add(vehicle)
     await db.commit()
@@ -84,6 +110,7 @@ async def create_driver(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(check_admin),
 ):
+    await _ensure_unique_driver_rfid(db, data.rfid_tag)
     driver = Driver(**data.model_dump())
     db.add(driver)
     await db.commit()
@@ -120,15 +147,23 @@ async def upload_face_image(
     if not driver:
         raise HTTPException(status_code=404, detail="Tài xế không tìm thấy")
 
+    extension = FACE_CONTENT_TYPES.get(file.content_type or "")
+    if not extension:
+        raise HTTPException(status_code=400, detail="Chỉ cho phép upload ảnh JPG, PNG hoặc WEBP")
+
+    content = await file.read()
+    if len(content) > MAX_FACE_IMAGE_BYTES:
+        raise HTTPException(status_code=400, detail="Ảnh mặt không được vượt quá 3MB")
+
     from app.config import settings
+
     face_dir = settings.STATIC_DIR / "faces"
     face_dir.mkdir(parents=True, exist_ok=True)
-    filepath = face_dir / f"driver_{driver_id}.jpg"
+    filepath = face_dir / f"driver_{driver_id}{extension}"
 
     with open(filepath, "wb") as f:
-        content = await file.read()
         f.write(content)
 
-    driver.face_image_path = f"/static/faces/driver_{driver_id}.jpg"
+    driver.face_image_path = f"/static/faces/{Path(filepath).name}"
     await db.commit()
     return {"status": "uploaded", "path": driver.face_image_path}

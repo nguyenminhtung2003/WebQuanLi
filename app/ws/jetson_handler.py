@@ -20,6 +20,12 @@ from app.schemas import (
 )
 from pydantic import ValidationError
 from app.services.sms_service import send_face_mismatch_sms
+from app.services.jetson_session_service import (
+    close_active_session,
+    create_drowsiness_alert,
+    resolve_driver_by_rfid,
+    start_or_reuse_session,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -179,28 +185,25 @@ async def jetson_websocket(ws: WebSocket, device_id: str):
                         logger.error(f"Contract error (session_start) from {device_id}: {e}")
                         continue
                         
-                    driver_result = await db.execute(
-                        select(Driver).where(Driver.rfid_tag == start_data.rfid_tag)
-                    )
-                    driver = driver_result.scalar_one_or_none()
-                    if driver:
-                        session = DriverSession(
-                            vehicle_id=vid,
-                            driver_id=driver.id,
-                        )
-                        db.add(session)
-                        await db.commit()
-                        await db.refresh(session)
-                        await event_bus.publish(channel, "session_start", {
-                            "session_id": session.id,
-                            "driver_name": driver.name,
-                            "driver_phone": driver.phone,
-                            "driver_age": driver.age,
-                            "driver_gender": driver.gender,
-                            "driver_face_image": driver.face_image_path,
+                    driver = await resolve_driver_by_rfid(db, start_data.rfid_tag)
+                    if not driver:
+                        await event_bus.publish(channel, "verify_error", {
                             "rfid_tag": start_data.rfid_tag,
-                            "checkin_at": session.checkin_at.isoformat(),
+                            "reason": "UNKNOWN_RFID",
                         })
+                        continue
+
+                    session = await start_or_reuse_session(db, vid, driver.id)
+                    await event_bus.publish(channel, "session_start", {
+                        "session_id": session.id,
+                        "driver_name": driver.name,
+                        "driver_phone": driver.phone,
+                        "driver_age": driver.age,
+                        "driver_gender": driver.gender,
+                        "driver_face_image": driver.face_image_path,
+                        "rfid_tag": start_data.rfid_tag,
+                        "checkin_at": session.checkin_at.isoformat(),
+                    })
 
                 elif msg_type == "session_end":
                     try:
@@ -209,20 +212,11 @@ async def jetson_websocket(ws: WebSocket, device_id: str):
                         logger.error(f"Contract error (session_end) from {device_id}: {e}")
                         continue
 
-                    session_result = await db.execute(
-                        select(DriverSession).where(
-                            DriverSession.vehicle_id == vid,
-                            DriverSession.checkout_at.is_(None),
-                        )
-                    )
-                    active_session = session_result.scalar_one_or_none()
-                    now = datetime.now(timezone.utc)
+                    active_session = await close_active_session(db, vid)
                     if active_session:
-                        active_session.checkout_at = now
-                        await db.commit()
                         await event_bus.publish(channel, "session_end", {
                             "session_id": active_session.id,
-                            "checkout_at": now.isoformat(),
+                            "checkout_at": active_session.checkout_at.isoformat(),
                         })
 
                 elif msg_type == "alert":
@@ -234,25 +228,14 @@ async def jetson_websocket(ws: WebSocket, device_id: str):
 
                     level = _map_alert_level(alert_data.level)
                     # Tìm ca chạy xe đang active
-                    sess_result = await db.execute(
-                        select(DriverSession).where(
-                            DriverSession.vehicle_id == vid,
-                            DriverSession.checkout_at.is_(None),
-                        )
-                    )
-                    active_sess = sess_result.scalar_one_or_none()
-                    alert = SystemAlert(
+                    alert = await create_drowsiness_alert(
+                        db,
                         vehicle_id=vid,
-                        driver_id=active_sess.driver_id if active_sess else None,
-                        session_id=active_sess.id if active_sess else None,
-                        alert_type=AlertType.DROWSINESS,
-                        alert_level=level,
-                        ear_value=alert_data.ear,
-                        mar_value=alert_data.mar,
-                        pitch_value=alert_data.pitch,
+                        level=level,
+                        ear=alert_data.ear,
+                        mar=alert_data.mar,
+                        pitch=alert_data.pitch,
                     )
-                    db.add(alert)
-                    await db.commit()
                     await event_bus.publish(channel, "alert", {
                         **payload,
                         "alert_type": "DROWSINESS",
