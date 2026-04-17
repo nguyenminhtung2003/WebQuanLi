@@ -3,17 +3,21 @@
 // ══════════════════════════════════════════════
 
 const chartColors = {
-    primary: '#58a6ff',
-    safe: '#2ea043',
-    warning: '#d29922',
-    danger: '#f85149',
-    info: '#388bfd',
-    gridColor: 'rgba(48,54,61,0.5)',
-    textColor: '#8b949e',
+    primary: '#ff2800',  // Rosso Corsa
+    safe: '#00cc66',     // Bright Green
+    warning: '#ffcc00',  // Giallo Modena
+    danger: '#ff2800',   // Rosso Corsa
+    info: '#ffffff',     // Crisp White
+    gridColor: 'rgba(255, 255, 255, 0.1)',
+    textColor: '#a0a0a0',
 };
 
 Chart.defaults.color = chartColors.textColor;
 Chart.defaults.borderColor = chartColors.gridColor;
+Chart.defaults.animation = {
+    duration: 500, // Thần tốc
+    easing: 'easeOutQuart'
+};
 
 let dailyChart = null;
 let topDriversChart = null;
@@ -59,8 +63,8 @@ function renderDailyChart(dailyData) {
                 data: values,
                 backgroundColor: values.map(v =>
                     v > 10 ? chartColors.danger :
-                    v > 5 ? chartColors.warning :
-                    chartColors.info
+                        v > 5 ? chartColors.warning :
+                            chartColors.info
                 ),
                 borderRadius: 4,
                 borderSkipped: false,
@@ -179,8 +183,8 @@ function renderHeatmapChart(heatmapData) {
                 data: datasets,
                 backgroundColor: datasets.map(d =>
                     d.count > 5 ? 'rgba(248,81,73,0.6)' :
-                    d.count > 2 ? 'rgba(210,153,34,0.6)' :
-                    'rgba(56,139,253,0.4)'
+                        d.count > 2 ? 'rgba(210,153,34,0.6)' :
+                            'rgba(56,139,253,0.4)'
                 ),
             }],
         },
@@ -191,7 +195,7 @@ function renderHeatmapChart(heatmapData) {
                 legend: { display: false },
                 tooltip: {
                     callbacks: {
-                        label: function(ctx) {
+                        label: function (ctx) {
                             return `${ctx.raw.count} cảnh báo`;
                         },
                     },

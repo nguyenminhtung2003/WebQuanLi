@@ -19,7 +19,8 @@ class EventBus:
         self._vehicle_state: Dict[str, dict] = {}
 
     async def subscribe(self, channel: str) -> Queue:
-        q: Queue = Queue()
+        # Giới hạn hàng đợi để chống nghẽn bộ nhớ (Backpressure)
+        q: Queue = Queue(maxsize=50)
         self._subscribers.setdefault(channel, set()).add(q)
         # Send cached state on new subscription
         if channel in self._vehicle_state:
@@ -42,7 +43,13 @@ class EventBus:
                 try:
                     q.put_nowait(payload)
                 except asyncio.QueueFull:
-                    dead_queues.append(q)
+                    # Rơi vào QueueFull (Browser load chặm), bỏ qua frame cũ nhất và push frame mới (Drop Policy)
+                    try:
+                        q.get_nowait()
+                        q.task_done()
+                        q.put_nowait(payload)
+                    except (asyncio.QueueEmpty, asyncio.QueueFull):
+                        pass
             for q in dead_queues:
                 self._subscribers[channel].discard(q)
 

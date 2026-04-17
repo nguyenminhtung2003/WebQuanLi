@@ -50,3 +50,39 @@ class Settings:
 
 
 settings = Settings()
+
+import logging
+import sys
+
+class FerrariFormatter(logging.Formatter):
+    COLORS = {
+        logging.DEBUG: "\033[94m",    # BLUE
+        logging.INFO: "\033[92m",     # GREEN (🚀)
+        logging.WARNING: "\033[93m",  # YELLOW (⚠️)
+        logging.ERROR: "\033[91m",    # RED (🛑)
+        logging.CRITICAL: "\033[95m", # MAGENTA (💥)
+    }
+    EMOJIS = {
+        logging.DEBUG: "🔍 ",
+        logging.INFO: "🚀 [OK] ",
+        logging.WARNING: "⚠️ [WARN] ",
+        logging.ERROR: "🛑 [ERROR] ",
+        logging.CRITICAL: "💥 [CRITICAL] ",
+    }
+    def format(self, record):
+        color = self.COLORS.get(record.levelno, "\033[0m")
+        emoji = self.EMOJIS.get(record.levelno, "")
+        reset = "\033[0m"
+        record.msg = f"{color}{emoji}{record.msg}{reset}"
+        return super().format(record)
+
+def setup_cool_logging():
+    logger = logging.getLogger()
+    logger.setLevel(logging.INFO)
+    # Xoá handler có sẵn của Uvicorn để tránh in double
+    if logger.hasHandlers():
+        logger.handlers.clear()
+    handler = logging.StreamHandler(sys.stdout)
+    formatter = FerrariFormatter("%(asctime)s | %(levelname)-7s | %(name)s | %(message)s", datefmt="%H:%M:%S")
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)

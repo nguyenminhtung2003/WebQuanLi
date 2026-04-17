@@ -5,27 +5,37 @@
 
 /* ── CSS Variables ── */
 :root {
-    --bg-page: #0d1117;
-    --bg-card: #161b22;
-    --bg-card-hover: #21262d;
-    --bg-sidebar: #0d1117;
-    --bg-input: #0d1117;
+    --bg-page: #000000;
+    /* Absolute Black */
+    --bg-card: #0a0a0a;
+    /* Cinematic dark gray */
+    --bg-card-hover: #141414;
+    --bg-sidebar: #050505;
+    --bg-input: #0a0a0a;
 
-    --text-primary: #e6edf3;
-    --text-secondary: #8b949e;
-    --text-muted: #484f58;
+    --text-primary: #ffffff;
+    /* Crisp White */
+    --text-secondary: #a0a0a0;
+    --text-muted: #555555;
 
-    --color-safe: #2ea043;
-    --color-warning: #d29922;
-    --color-danger: #f85149;
-    --color-info: #388bfd;
-    --color-accent: #58a6ff;
+    --color-safe: #00cc66;
+    /* Bright Green */
+    --color-warning: #ffcc00;
+    /* Giallo Modena */
+    --color-danger: #ff2800;
+    /* Rosso Corsa */
+    --color-info: #ffffff;
+    /* Crisp White info */
+    --color-accent: #ff2800;
+    /* Rosso Corsa for accents */
 
-    --border-color: #30363d;
-    --border-radius: 10px;
-    --border-radius-sm: 6px;
+    --border-color: #222222;
+    --border-radius: 4px;
+    /* Sharper edges for Ferrari feel */
+    --border-radius-sm: 2px;
 
-    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    /* FerrariSans-inspired */
 
     --sidebar-width: 240px;
     --sidebar-collapsed: 60px;
@@ -1955,6 +1965,7 @@ body.sidebar-is-collapsed .main-content {
 }
 
 @media (max-width: 768px) {
+
     .command-hero,
     .header-meta {
         align-items: stretch;
@@ -1973,6 +1984,7 @@ body.sidebar-is-collapsed .main-content {
 }
 
 @media (max-width: 560px) {
+
     .hardware-grid,
     .overview-strip,
     .driver-meta-grid {
@@ -1981,6 +1993,7 @@ body.sidebar-is-collapsed .main-content {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {
