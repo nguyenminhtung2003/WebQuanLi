@@ -1,0 +1,30 @@
+<div class="hw-badge {{ 'hw-ok' if hw_status and hw_status.power_ok else 'hw-error' }}">
+    <span class="hw-icon">⚡</span>
+    <span class="hw-label">Nguồn</span>
+    <span class="hw-status">{{ '✅' if hw_status and hw_status.power_ok else '❌' }}</span>
+</div>
+<div class="hw-badge {{ 'hw-ok' if hw_status and hw_status.cellular_ok else 'hw-error' }}">
+    <span class="hw-icon">📶</span>
+    <span class="hw-label">4G</span>
+    <span class="hw-status">{{ '✅' if hw_status and hw_status.cellular_ok else '❌' }}</span>
+</div>
+<div class="hw-badge {{ 'hw-ok' if hw_status and hw_status.gps_ok else 'hw-error' }}">
+    <span class="hw-icon">📍</span>
+    <span class="hw-label">GPS</span>
+    <span class="hw-status">{{ '✅' if hw_status and hw_status.gps_ok else '❌' }}</span>
+</div>
+<div class="hw-badge {{ 'hw-ok' if hw_status and hw_status.camera_ok else 'hw-error' }}">
+    <span class="hw-icon">📷</span>
+    <span class="hw-label">Camera</span>
+    <span class="hw-status">{{ '✅' if hw_status and hw_status.camera_ok else '❌' }}</span>
+</div>
+<div class="hw-badge {{ 'hw-ok' if hw_status and hw_status.rfid_ok else 'hw-error' }}">
+    <span class="hw-icon">💳</span>
+    <span class="hw-label">RFID</span>
+    <span class="hw-status">{{ '✅' if hw_status and hw_status.rfid_ok else '❌' }}</span>
+</div>
+<div class="hw-badge {{ 'hw-ok' if hw_status and hw_status.speaker_ok else 'hw-error' }}">
+    <span class="hw-icon">🔊</span>
+    <span class="hw-label">Loa/Kèn</span>
+    <span class="hw-status">{{ '✅' if hw_status and hw_status.speaker_ok else '❌' }}</span>
+</div>
